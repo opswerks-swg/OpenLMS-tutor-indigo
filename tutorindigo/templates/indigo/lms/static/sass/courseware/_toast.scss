@@ -1,7 +1,8 @@
 // Confirmation toast (js/lw-toast.js), after Paragon's Toast as the MFEs show it: bottom-left,
 // dark, self-dismissing. Used by the course About page and /courses ("Add to / Remove from my
 // list"). Hidden with visibility, not display, so a closed toast is out of the tab order and
-// accessibility tree, while its status message is still announced once it opens.
+// accessibility tree. Its live regions (.lw-toast__body) override that and stay in the tree,
+// empty, from page load, so screen readers already track them when the first message arrives.
 
 $lw-toast-slate-50: #f8fafc;
 $lw-toast-slate-800: #1e293b;
@@ -55,9 +56,17 @@ $lw-toast-slate-800: #1e293b;
     }
 }
 
-.lw-toast__message {
+// Holds the status and alert regions (js/lw-toast.js); only one has text, the empty one has no
+// height. Visible even while the toast is closed (the toast's opacity still hides it, and the
+// regions are emptied on close), so VoiceOver & co. don't see a live region "just appear" with
+// the toast and skip its first announcement.
+.lw-toast__body {
     flex: 1 1 auto;
     min-width: 0;
+    visibility: visible;
+}
+
+.lw-toast__message {
     margin: 0 !important;
     font-size: 14px;
     line-height: 21px;

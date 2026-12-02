@@ -564,13 +564,13 @@
   // One polite live region for the page, so menu actions are confirmed to screen readers
   // (focus goes back to the "..." toggle, which doesn't change).
   var liveRegion = null;
-  function announce(message) {
+  function announce(message, assertive) {
     if (!liveRegion) {
       liveRegion = document.createElement('p');
       liveRegion.className = 'lw-sr-only';
-      liveRegion.setAttribute('aria-live', 'polite');
       document.body.appendChild(liveRegion);
     }
+    liveRegion.setAttribute('aria-live', assertive ? 'assertive' : 'polite');
     liveRegion.textContent = '';
     // A fresh text node after clearing makes repeated messages announce again.
     window.setTimeout(function () { liveRegion.textContent = message; }, 50);
@@ -580,7 +580,11 @@
   // course About page), which is also a polite status region for screen readers. Falls back to
   // the screen-reader-only announcement if the toast script isn't on the page.
   function notify(message, options) {
-    if (window.lwToast) { window.lwToast.show(message, options); } else { announce(message); }
+    if (window.lwToast) {
+      window.lwToast.show(message, options);
+    } else {
+      announce(message, Boolean(options && options.error));
+    }
   }
 
   // Names the course ("Python Fundamentals was added to My List"), so the confirmation is
@@ -645,8 +649,9 @@
         });
       });
     }).catch(function () {
-      // Label stays as it was; the learner can try again.
-      notify(gettext('Your list could not be updated. Please try again.'));
+      // Label stays as it was; the learner can try again. As an error, the toast doesn't hide
+      // itself and is announced as an alert (like the inline error on the About page).
+      notify(gettext('Your list could not be updated. Please try again.'), { error: true });
     }).then(function () {
       item.removeAttribute('aria-disabled');
     });
