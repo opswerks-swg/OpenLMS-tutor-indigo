@@ -55,8 +55,9 @@ header.global-header {
 
     // Whole header uses Google Sans Flex (linked in header.html), like the MFE header.
     // !important + every descendant: LMS globals force Rockford on body/button.
+    // Skips icon fonts and the bell's unread count (Google Sans Code, see .lw-notification-badge).
     &,
-    *:not(.fa):not([class^="fa-"]):not([class*=" fa-"]) {
+    *:not(.fa):not([class^="fa-"]):not([class*=" fa-"]):not(.lw-notification-badge) {
         font-family: $lw-header-font-family !important;
     }
 
@@ -502,6 +503,10 @@ header.global-header {
             position: relative;
             display: inline-flex;
             align-items: center;
+            // Same as the MFE plugin's default `mx-1.5` (Paragon spacer 1.5). LMS pages do not
+            // load Paragon utilities, so the token falls back to its value.
+            margin-left: var(--pgn-spacing-spacer-1-5, 0.375rem);
+            margin-right: var(--pgn-spacing-spacer-1-5, 0.375rem);
 
             // notifications.js hides the bell when the tray is off; the display
             // rule above would otherwise override the [hidden] attribute.
@@ -548,38 +553,53 @@ header.global-header {
             }
         }
 
+        // Bell count (Figma): red circle with a white ring. Number is Google Sans Code 700
+        // 12px/18px, no extra tracking ($lw-font-family-code, theme _variables.scss). Must match the MFE badge in
+        // @edx/frontend-plugin-notifications src/Notification/notification.scss.
         .lw-notification-badge {
             position: absolute;
             top: 0;
             right: 0;
             transform: translate(25%, -25%);
-            border: 2px solid #fff;
-            font-size: 10px;
-            font-weight: 600;
-            font-variant-numeric: lining-nums tabular-nums;
-            // Red unread count (Figma), same as the drawer's count badge.
-            background: #DC2626;
-            color: #fff;
-            line-height: 20px;
-            min-width: 20px;
-            min-height: 20px;
-            border-radius: 50%;
-            pointer-events: none;
+            box-sizing: border-box;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            padding: 0;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            // Red unread count (Figma), same as the drawer's count badge.
+            background: #DC2626;
+            color: #fff;
+            font-family: $lw-font-family-code;
+            font-size: 12px;
+            font-weight: 700;
+            font-style: normal;
+            line-height: 18px;
+            letter-spacing: 0;
+            white-space: nowrap;
+            pointer-events: none;
 
             &--hidden {
                 display: none;
             }
 
+            // 10–99: still a circle (Figma), just big enough for two digits.
             &--wide {
-                min-width: 23px;
-                height: 16px;
-                min-height: 16px;
-                border-radius: 54px;
-                padding-left: 4px;
-                padding-right: 4px;
+                width: 24px;
+                height: 24px;
+            }
+
+            // 99+: three characters do not fit in a circle, so this one is a pill.
+            &--xwide {
+                width: auto;
+                min-width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                padding: 0 4px;
             }
         }
 
@@ -1391,38 +1411,49 @@ $lw-notification-font-family: 'Google Sans Flex', sans-serif;
     color: #1E293B;
 }
 
-.lw-notifications-drawer__count-badge {
+// Drawer title count: same look as the bell badge (.lw-notification-badge) — Google Sans Code
+// 700 12px/18px, 20px circle (1 digit), 24px circle (10–99), pill (99+). The bell's 2px ring is
+// a transparent border here (background clipped inside it), so the red disc is the same size
+// without a white edge on the drawer header. Mirrors the MFE plugin's notification.scss.
+// Scoped to the drawer + !important so LMS globals (header spans, button/body fonts) cannot restyle it.
+.lw-notifications-drawer .lw-notifications-drawer__count-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 20px;
-    min-width: 20px;
-    height: 20px;
-    margin: 0 0 0 4px !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
     padding: 0 !important;
-    border-radius: 999px;
+    border: 2px solid transparent;
+    border-radius: 50%;
     background-color: #DC2626;
+    background-clip: padding-box;
     color: #fff;
-    font-family: $lw-notification-font-family !important;
+    font-family: $lw-font-family-code !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     font-style: normal !important;
-    font-variant-numeric: lining-nums tabular-nums !important;
-    line-height: 1 !important;
+    line-height: 18px !important;
     letter-spacing: 0 !important;
-    text-align: center;
-    gap: 0;
-    // Single-digit glyphs (especially 1) sit optically right in a circle; nudge left.
-    padding-right: 1px !important;
+    white-space: nowrap;
 
-    &--wide {
-        width: auto;
-        min-width: 23px;
+    // 10–99: still a circle, just big enough for two digits.
+    &.lw-notifications-drawer__count-badge--wide {
+        width: 24px !important;
+        height: 24px !important;
+    }
+
+    // 99+: pill.
+    &.lw-notifications-drawer__count-badge--xwide {
+        width: auto !important;
+        min-width: 24px;
+        height: 24px !important;
+        border-radius: 999px;
         padding: 0 4px !important;
     }
 
-    &--hidden {
+    &.lw-notifications-drawer__count-badge--hidden {
         display: none;
     }
 }
@@ -1717,26 +1748,6 @@ button.lw-notifications-drawer__close {
         text-transform: none !important;
     }
 
-    .lw-notifications-drawer__count-badge {
-        margin: 0 !important;
-        padding: 0 1px 0 0 !important;
-        width: 20px !important;
-        min-width: 20px !important;
-        font-family: $lw-notification-font-family !important;
-        font-size: 12px !important;
-        font-weight: 700 !important;
-        font-style: normal !important;
-        line-height: 1 !important;
-        letter-spacing: 0 !important;
-        font-variant-numeric: lining-nums tabular-nums !important;
-        text-align: center;
-
-        &.lw-notifications-drawer__count-badge--wide {
-            width: auto !important;
-            min-width: 23px !important;
-            padding: 0 4px !important;
-        }
-    }
 
     a.lw-notification-card {
         text-decoration: none !important;
