@@ -16,6 +16,10 @@ html:root {
   --pgn-typography-headings-font-family: var(--pgn-typography-font-family-sans-serif) !important;
   /* 200 was tuned for Rockford Sans Extralight; Google Sans Flex is loaded from 400. */
   --pgn-typography-font-weight-base: 400 !important;
+  /* Code / numeric font (counts, badges, chips): Google Sans Code, imported above. Paragon has
+   * no token for it (--pgn-typography-font-family-monospace is SFMono and styles code/pre), so
+   * OpenLMS components use this one. LMS Sass equivalent: $lw-font-family-code. */
+  --lw-typography-font-family-code: "Google Sans Code", monospace;
 }
 
 html #root {
