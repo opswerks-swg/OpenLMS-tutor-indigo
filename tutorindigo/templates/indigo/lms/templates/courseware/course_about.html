@@ -30,10 +30,10 @@ OUTLINE_CACHE_SECONDS = 10 * 60
 ## PRD LMS 9.9: the average and count show from this many ratings; fewer -> "Not yet rated".
 DEFAULT_RATING_MIN_COUNT = 5
 
-AssignmentStatus = CourseAssignment = CourseExtraInfo = CourseRating = None
+AssignmentStatus = CourseAssignment = CourseExtraInfo = CourseRating = SavedCourse = None
 if apps.is_installed('course_assignments'):
     from course_assignments.models import (
-        AssignmentStatus, CourseAssignment, CourseExtraInfo, CourseRating,
+        AssignmentStatus, CourseAssignment, CourseExtraInfo, CourseRating, SavedCourse,
     )
 %>
 
@@ -61,6 +61,7 @@ if apps.is_installed('course_assignments'):
         "{}/course/{}".format(enroll_mfe_url.rstrip("/"), course.id) if enroll_mfe_url else reverse('dashboard')
     )
   %>
+  <script type="text/javascript" src="${static.url('js/lw-toast.js')}"></script>
   <script type="text/javascript">
   (function() {
     $(".register").click(function(event) {
@@ -99,6 +100,95 @@ if apps.is_installed('course_assignments'):
       $section.toggleClass('is-expanded', !expanded);
       $(this).attr('aria-expanded', !expanded);
     });
+
+    // "Add to list": saves/unsaves the course in My List with the same API and CSRF handling as
+    // the /courses cards' "Add to my list" (lw-course-cards.js toggleMyList).
+    var MY_LIST_URL = '/api/course_assignments/v1/my-list/';
+    var CARD_INFO_URL = '/api/course_assignments/v1/card-info/';
+    var myListButton = document.querySelector('.course-details-my-list');
+    if (myListButton) {
+      var myListCourseId = myListButton.getAttribute('data-course-id');
+      var myListLabel = myListButton.querySelector('.course-details-my-list-label');
+      var myListError = document.querySelector('.course-details-my-list-error');
+      var myListText = {
+        add: "${_('Add to list') | n, js_escaped_string}",
+        remove: "${_('Remove from list') | n, js_escaped_string}",
+        added: "${_('{course_name} was added to My List') | n, js_escaped_string}",
+        removed: "${_('{course_name} was removed from My List') | n, js_escaped_string}",
+        failed: "${_('Your list could not be updated. Please try again.') | n, js_escaped_string}",
+        viewMyList: "${_('View My List') | n, js_escaped_string}"
+      };
+      // Brief confirmation after adding/removing (PRD LMS 9.6): the shared theme toast
+      // (js/lw-toast.js), as on /courses; after an add it links to the Library's My List tab.
+      var showToast = function(saved) {
+        if (!window.lwToast) { return; }
+        // Names the course, so the confirmation is specific to this page's course.
+        var message = (saved ? myListText.added : myListText.removed)
+          .replace('{course_name}', function() { return myListButton.getAttribute('data-course-name'); });
+        window.lwToast.show(message, saved ? {
+          action: { label: myListText.viewMyList, href: '/courses?tab=mylist' }
+        } : undefined);
+      };
+
+      var csrfToken = function() {
+        var match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+      };
+      var isSaved = function() {
+        return myListButton.getAttribute('data-in-my-list') === 'true';
+      };
+      var renderMyList = function(saved) {
+        myListButton.setAttribute('data-in-my-list', saved ? 'true' : 'false');
+        myListButton.classList.toggle('is-saved', saved);
+        myListLabel.textContent = saved ? myListText.remove : myListText.add;
+      };
+      myListButton.addEventListener('click', function() {
+        if (myListButton.getAttribute('aria-busy') === 'true') { return; }
+        myListButton.setAttribute('aria-busy', 'true');
+        myListError.textContent = '';
+        var adding = !isSaved();
+        var url = MY_LIST_URL + (adding ? '' : '?course_id=' + encodeURIComponent(myListCourseId));
+        fetch(url, {
+          method: adding ? 'POST' : 'DELETE',
+          credentials: 'same-origin',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken()
+          },
+          body: adding ? JSON.stringify({ course_id: myListCourseId }) : undefined
+        }).then(function(response) {
+          if (!response.ok) { throw new Error('my_list_failed'); }
+          return response.json();
+        }).then(function(result) {
+          var saved = Boolean(result.in_my_list);
+          renderMyList(saved);
+          showToast(saved);
+        }).catch(function() {
+          // State stays as it was; the learner can try again. Errors stay inline by the button
+          // (role="alert") rather than in the self-dismissing toast.
+          if (window.lwToast) { window.lwToast.hide(); }
+          myListError.textContent = myListText.failed;
+        }).then(function() {
+          myListButton.removeAttribute('aria-busy');
+        });
+      });
+
+      // Back/forward cache: the course may have been saved or removed on another page
+      // (e.g. /courses) since this one was drawn, so re-read it from card-info.
+      window.addEventListener('pageshow', function(event) {
+        if (!event.persisted) { return; }
+        fetch(CARD_INFO_URL + '?course_id=' + encodeURIComponent(myListCourseId), {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        }).then(function(response) {
+          return response.ok ? response.json() : null;
+        }).then(function(data) {
+          var info = data && data.results && data.results[0];
+          if (info) { renderMyList(Boolean(info.in_my_list)); }
+        }).catch(function() {});
+      });
+    }
   })(this)
   </script>
   <script src="${static.url('js/course_info.js')}"></script>
@@ -117,6 +207,19 @@ if apps.is_installed('course_assignments'):
   except Exception:
       extra_info = None
       assignment = None
+
+  ## "Add to list": the same saved-course list (SavedCourse, the Library's My List tab) as the
+  ## course cards' "Add to my list" on /courses. The my-list API needs a signed-in learner, so
+  ## the button only shows for one. Fails soft: on a lookup error the course shows as not saved.
+  show_my_list = SavedCourse is not None and user.is_authenticated
+  in_my_list = False
+  if show_my_list:
+      try:
+          with transaction.atomic():
+              in_my_list = SavedCourse.objects.filter(user=user, course_id=course.id).exists()
+      except Exception:
+          log.exception("Course about %s: could not load the saved-course state", course.id)
+          in_my_list = False
 
   ## Provider: the same value search indexes and filters on (CourseExtraInfo provider, else the
   ## course org), so the "By <provider>" link always finds this course. Same rule inline if an
@@ -631,11 +734,19 @@ if apps.is_installed('course_assignments'):
             <div id="register_error" class="course-details-register-error"></div>
           %endif
         </div>
-        <button type="button" class="course-details-btn course-details-btn-secondary">
-          <img src="${static.url('images/course-about/bookmark.svg')}" alt="" aria-hidden="true" width="24" height="24" />
-          <span>${_("Add to list")}</span>
+        % if show_my_list:
+        ## Toggled by the js_extra block (POST/DELETE /api/course_assignments/v1/my-list/).
+        ## Inline icon so it follows the text color (dark mode) and fills once saved.
+        <button type="button" class="course-details-btn course-details-btn-secondary course-details-my-list${' is-saved' if in_my_list else ''}"
+                data-course-id="${course.id}" data-course-name="${course.display_name_with_default}" data-in-my-list="${'true' if in_my_list else 'false'}">
+          <svg class="course-details-my-list-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M18 7V21L12 17L6 21V7C6 5.93913 6.42143 4.92172 7.17157 4.17157C7.92172 3.42143 8.93913 3 10 3H14C15.0609 3 16.0783 3.42143 16.8284 4.17157C17.5786 4.92172 18 5.93913 18 7Z" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="course-details-my-list-label">${_("Remove from list") if in_my_list else _("Add to list")}</span>
         </button>
+        % endif
       </div>
+      % if show_my_list:
+      <p class="course-details-my-list-error" role="alert"></p>
+      % endif
     </section>
 
     <section class="course-details-section" aria-labelledby="course-details-description-heading">

@@ -1,0 +1,130 @@
+// Confirmation toast (js/lw-toast.js), after Paragon's Toast as the MFEs show it: bottom-left,
+// dark, self-dismissing. Used by the course About page and /courses ("Add to / Remove from my
+// list"). Hidden with visibility, not display, so a closed toast is out of the tab order and
+// accessibility tree, while its status message is still announced once it opens.
+
+$lw-toast-slate-50: #f8fafc;
+$lw-toast-slate-800: #1e293b;
+
+.lw-toast {
+    position: fixed;
+    // Same corner and gutters as Paragon's toast container (MFE toasts, e.g. the learner
+    // dashboard's "Add to my list" and the header's completion toast): 1.25rem, 0.625rem on phones.
+    left: 20px;
+    bottom: 20px;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: 400px;
+    padding: 8px 8px 8px 16px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: $lw-toast-slate-800;
+    color: $lw-toast-slate-50;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.24);
+    font-family: 'Google Sans Flex', $font-family-title;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s;
+
+    &.is-visible {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s;
+    }
+
+    @media (max-width: 575px) {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        max-width: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transform: none;
+        transition: visibility 0s linear 0.2s, opacity 0.2s linear;
+
+        &.is-visible {
+            transition: visibility 0s, opacity 0.2s linear;
+        }
+    }
+}
+
+.lw-toast__message {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    font-size: 14px;
+    line-height: 21px;
+    font-weight: 500;
+    color: inherit;
+}
+
+.lw-toast__action {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 4px;
+    // !important: the theme's global `a:not(.btn)` rule resets link weight and line height.
+    font-size: 14px;
+    line-height: 21px !important;
+    font-weight: 700 !important;
+    color: inherit !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:hover {
+        text-decoration-thickness: 2px !important;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+}
+
+.lw-toast__close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+        background: rgba(248, 250, 252, 0.12);
+        box-shadow: none;
+        color: inherit;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+}
+
+// Dark theme: a lighter surface than the page, with a border, so the toast still stands out.
+body.indigo-dark-theme .lw-toast {
+    background: $primary-light-d;
+    color: $text-color-d;
+    border: 1px solid $border-color-d;
+}

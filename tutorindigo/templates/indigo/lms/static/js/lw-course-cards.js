@@ -576,6 +576,32 @@
     window.setTimeout(function () { liveRegion.textContent = message; }, 50);
   }
 
+  // Visible confirmation for menu actions: the shared theme toast (js/lw-toast.js, as on the
+  // course About page), which is also a polite status region for screen readers. Falls back to
+  // the screen-reader-only announcement if the toast script isn't on the page.
+  function notify(message, options) {
+    if (window.lwToast) { window.lwToast.show(message, options); } else { announce(message); }
+  }
+
+  // Names the course ("Python Fundamentals was added to My List"), so the confirmation is
+  // specific; the generic wording is only for a card without a title.
+  function myListMessage(card, inMyList) {
+    var title = card.querySelector('.lw-course-card__title');
+    var courseName = title ? title.textContent.trim() : '';
+    if (!courseName) {
+      return inMyList ? gettext('Added to My List') : gettext('Removed from My List');
+    }
+    return interpolate(
+      inMyList ? gettext('%(course_name)s was added to My List') : gettext('%(course_name)s was removed from My List'),
+      { course_name: courseName }
+    );
+  }
+
+  function activeTab() {
+    var active = document.querySelector('.lw-courses-tabs__tab[aria-selected="true"]');
+    return active ? active.getAttribute('data-tab') : null;
+  }
+
   // Saves or unsaves the course, then updates every card showing it and tells
   // lw-courses-tabs.js (which refreshes the My List tab when it is open).
   function toggleMyList(card, item) {
@@ -605,7 +631,11 @@
           return Object.assign({}, current, { in_my_list: Boolean(result.in_my_list) });
         });
         return cardInfoRequests[courseId].then(function (updated) {
-          announce(updated.in_my_list ? gettext('Added to my list') : gettext('Removed from my list'));
+          // After an add, link to the My List tab (unless it is the tab already open).
+          var viewMyList = updated.in_my_list && activeTab() !== 'mylist'
+            ? { action: { label: gettext('View My List'), href: '/courses?tab=mylist' } }
+            : undefined;
+          notify(myListMessage(card, updated.in_my_list), viewMyList);
           document.querySelectorAll('.lw-course-card[data-course-id]').forEach(function (other) {
             if (other.getAttribute('data-course-id') === courseId) { renderMyListItem(other, updated); }
           });
@@ -616,7 +646,7 @@
       });
     }).catch(function () {
       // Label stays as it was; the learner can try again.
-      announce(gettext('Your list could not be updated. Please try again.'));
+      notify(gettext('Your list could not be updated. Please try again.'));
     }).then(function () {
       item.removeAttribute('aria-disabled');
     });

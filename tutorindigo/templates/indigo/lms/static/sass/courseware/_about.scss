@@ -492,6 +492,43 @@ $cd-related-card-width: 437px;
         color: $cd-orange-500;
     }
 
+    // "Add to list": the bookmark fills once the course is in My List.
+    .course-details-my-list {
+        .course-details-my-list-icon {
+            flex-shrink: 0;
+
+            path {
+                fill: transparent;
+                transition: fill 0.15s ease-out;
+            }
+        }
+
+        &.is-saved .course-details-my-list-icon path {
+            fill: currentColor;
+        }
+
+        &[aria-busy="true"] {
+            cursor: progress;
+            opacity: 0.7;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .course-details-my-list-icon path {
+                transition: none;
+            }
+        }
+    }
+
+    .course-details-my-list-error {
+        margin: 0 !important;
+        @include cd-text;
+        color: $cd-orange-500;
+
+        &:empty {
+            display: none;
+        }
+    }
+
     // Content sections
     .course-details-section {
         display: flex;
