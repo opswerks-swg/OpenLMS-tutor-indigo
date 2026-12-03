@@ -14,6 +14,10 @@ $serif: 'Google Sans Flex', sans-serif;
 $f-sans-serif: 'Google Sans Flex', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif;
 $font-weight-base: 400;
 $headings-font-weight: 400;
+// Code / numeric font: Google Sans Code (counts, badges, chips). Loaded with Google Sans Flex in
+// templates/header/header.html. MFE equivalent: --lw-typography-font-family-code in
+// static/css/openlms-typography.css.
+$lw-font-family-code: 'Google Sans Code', monospace;
 // Initialize the Open edX Bootstrap theme
 @import 'edx-bootstrap/sass/open-edx/theme';
 

@@ -158,7 +158,8 @@
     if (document.getElementById('lw-google-sans-flex-fonts')) {
       return;
     }
-    var href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap';
+    // Same request as templates/header/header.html: Flex (drawer text) + Code (unread counts).
+    var href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&family=Google+Sans+Code:wght@400;500;700&display=swap';
     var preconnectGoogle = document.createElement('link');
     preconnectGoogle.rel = 'preconnect';
     preconnectGoogle.href = 'https://fonts.googleapis.com';
@@ -452,11 +453,9 @@
     el.classList.remove('lw-notifications-drawer__count-badge--hidden');
     el.textContent = safeCount >= 100 ? '99+' : String(safeCount);
     el.removeAttribute('aria-hidden');
-    if (safeCount >= 10) {
-      el.classList.add('lw-notifications-drawer__count-badge--wide');
-    } else {
-      el.classList.remove('lw-notifications-drawer__count-badge--wide');
-    }
+    // Same size classes as the bell badge: circle 1–99, pill for 99+.
+    el.classList.toggle('lw-notifications-drawer__count-badge--wide', safeCount >= 10 && safeCount < 100);
+    el.classList.toggle('lw-notifications-drawer__count-badge--xwide', safeCount >= 100);
   }
 
   // Corner badge on the bell: hidden at 0, otherwise the unread count (99+ cap).
@@ -473,7 +472,8 @@
     }
     bellBadge.textContent = safeCount >= 100 ? '99+' : String(safeCount);
     bellBadge.classList.toggle('lw-notification-badge--hidden', safeCount === 0);
-    bellBadge.classList.toggle('lw-notification-badge--wide', safeCount >= 10);
+    bellBadge.classList.toggle('lw-notification-badge--wide', safeCount >= 10 && safeCount < 100);
+    bellBadge.classList.toggle('lw-notification-badge--xwide', safeCount >= 100);
   }
 
   function updateBadges(count) {

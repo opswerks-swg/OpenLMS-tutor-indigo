@@ -262,11 +262,13 @@ body.ow-cert-page .ow-cert-shell .ow-cert-meta code {
 }
 
 .ow-cert__title {
-  margin: 6.4cqw 0 0;
-  max-width: 40cqw;
+  margin: 8.4cqw 0 0;
   color: var(--ow-lime);
   font-family: var(--ow-font);
-  font-size: 4.9cqw;
+  /* One line: "CERTIFICATE OF COMPLETION" is ~14.5em wide, so 3.6cqw fits the 54cqw column.
+     nowrap guards small sheets, where glyph widths round up; the graphic starts at ~59cqw. */
+  font-size: 3.6cqw;
+  white-space: nowrap;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: 0;
@@ -284,11 +286,11 @@ body.ow-cert-page .ow-cert-shell .ow-cert-meta code {
 }
 
 .ow-cert__lead {
-  margin-top: 3.3cqw;
+  margin-top: 4.5cqw;
 }
 
 .ow-cert__name {
-  margin: 1.7cqw 0 0;
+  margin: 2.2cqw 0 0;
   color: var(--ow-green);
   font-size: 4cqw;
   font-weight: 700;
@@ -298,11 +300,11 @@ body.ow-cert-page .ow-cert-shell .ow-cert-meta code {
 }
 
 .ow-cert__course {
-  margin-top: 2cqw;
+  margin-top: 2.5cqw;
 }
 
 .ow-cert__message {
-  margin: 4.4cqw 0 0;
+  margin: 5.6cqw 0 0;
   max-width: 37.5cqw;
   color: var(--ow-ink-soft);
   font-size: 1.36cqw;
@@ -314,7 +316,7 @@ body.ow-cert-page .ow-cert-shell .ow-cert-meta code {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 1.5cqw 10.5cqw;
-  margin-top: 1.4cqw;
+  margin-top: 2.8cqw;
 }
 
 .ow-cert__signatory {
