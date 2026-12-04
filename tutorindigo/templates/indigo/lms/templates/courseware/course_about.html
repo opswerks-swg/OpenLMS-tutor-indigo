@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.cache import cache as outline_cache
 from django.db import transaction
 from django.db.models import Avg, Count
+from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.utils.translation import pgettext
@@ -414,8 +415,22 @@ if apps.is_installed('course_assignments'):
       else:
           published_label = course_start_date.strftime('%b %d, %Y')
 
-  short_description = get_course_about_section(request, course, "short_description")
-  overview_html = get_course_about_section(request, course, "overview")
+  ## PRD LMS 9.1: the Description is the course's full overview (Studio > Schedule & Details >
+  ## Course Overview) with its formatting, never truncated. The short description stands in only
+  ## when the overview has no text; with neither, the section is hidden (no placeholder copy).
+  short_description = (get_course_about_section(request, course, "short_description") or "").strip()
+  overview_html = get_course_about_section(request, course, "overview") or ""
+  if not strip_tags(overview_html).strip():
+      overview_html = ""
+  ## PRD LMS 9.1: Course Objectives are the course's learning outcomes as authored in Studio
+  ## (Schedule & Details > Course Learning Information, i.e. CourseBlock.learning_info; Studio
+  ## shows that section when FEATURES["ENABLE_EXTENDED_COURSE_DETAILS"] is on, see
+  ## plugins/openlms_course_details.py in OpenLMS). Studio saves blank rows for outcomes added
+  ## but left empty, so those are dropped. No outcomes -> the section is hidden.
+  learning_objectives = [
+      item.strip() for item in (getattr(course, "learning_info", None) or [])
+      if isinstance(item, str) and item.strip()
+  ]
   has_video = bool(get_course_about_section(request, course, "video"))
 
   hero_title = HTML('<br />').join(course.display_name_with_default.split())
@@ -749,21 +764,27 @@ if apps.is_installed('course_assignments'):
       % endif
     </section>
 
+    % if overview_html or short_description:
     <section class="course-details-section" aria-labelledby="course-details-description-heading">
       <h2 id="course-details-description-heading" class="course-details-section-heading">${_("Description")}</h2>
-      % if short_description:
-      <p class="course-details-body-text">${short_description}</p>
-      % elif overview_html:
-      <div class="course-details-body-text">${clean_dangerous_html(overview_html)}</div>
+      % if overview_html:
+      <div class="course-details-body-text course-details-overview">${clean_dangerous_html(overview_html)}</div>
       % else:
-      <p class="course-details-body-text">${_("Learn how to use Figma to create professional designs and prototypes.")}</p>
+      <p class="course-details-body-text">${short_description}</p>
       % endif
     </section>
+    % endif
 
+    % if learning_objectives:
     <section class="course-details-section" aria-labelledby="course-details-objectives-heading">
       <h2 id="course-details-objectives-heading" class="course-details-section-heading">${_("Course Objectives")}</h2>
-      <p class="course-details-body-text">${_("Gain practical knowledge and hands-on experience in using Figma's core tools and features to design user interfaces, build interactive prototypes, and apply modern design workflows for real-world projects.")}</p>
+      <ul class="course-details-body-text course-details-objectives">
+        % for objective in learning_objectives:
+        <li>${objective}</li>
+        % endfor
+      </ul>
     </section>
+    % endif
 
     ## Design: a completed course has no Course Outline (failed / in progress keep it).
     % if outline_sections and status_state != "completed":

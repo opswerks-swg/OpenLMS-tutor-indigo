@@ -548,6 +548,110 @@ $cd-related-card-width: 437px;
         color: $cd-slate-800;
     }
 
+    // Description: the course overview as authored in Studio (HTML), shown in full. Its own
+    // headings sit between the 30px section heading and body text; lists keep their markers.
+    .course-details-overview {
+        @include cd-text;
+
+        > :first-child,
+        section > :first-child {
+            margin-top: 0 !important;
+        }
+
+        // Studio's overview template floats staff photos (align="left"); keep each section and
+        // staff entry self-contained so photos don't stack diagonally or pull headings beside them.
+        section,
+        article {
+            display: flow-root;
+        }
+
+        article + article {
+            margin-top: 12px;
+        }
+
+        section + section {
+            margin-top: 24px;
+        }
+
+        img[align="left"] {
+            margin: 0 16px 8px 0;
+        }
+
+        h2,
+        h3,
+        h4 {
+            margin: 24px 0 8px !important;
+            color: $cd-slate-800 !important;
+        }
+
+        h2 {
+            @include cd-text(20px, 1.3, 600);
+        }
+
+        h3,
+        h4 {
+            @include cd-text(16px, 1.4, 600);
+        }
+
+        p {
+            margin: 0 0 12px !important;
+        }
+
+        ul,
+        ol {
+            margin: 0 0 12px !important;
+            padding-left: 24px !important;
+        }
+
+        ul {
+            list-style: disc;
+        }
+
+        ol {
+            list-style: decimal;
+        }
+
+        li {
+            display: list-item;
+            margin-bottom: 4px;
+        }
+
+        strong,
+        b {
+            font-weight: 700;
+        }
+
+        em,
+        i {
+            font-style: italic;
+        }
+
+        a {
+            text-decoration: underline;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+    }
+
+    // Course Objectives: Studio's learning outcomes as a bulleted list.
+    .course-details-objectives {
+        @include cd-text;
+        padding-left: 24px !important;
+        list-style: disc;
+
+        li {
+            display: list-item;
+            margin-bottom: 8px;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+    }
+
     // Outline accordion: the course's sections, subsections ("lessons") and units (published
     // course blocks, see the outline block in course_about.html)
     .course-details-outline-list {
@@ -968,6 +1072,9 @@ body.indigo-dark-theme {
         .course-details-title,
         .course-details-section-heading,
         .course-details-body-text,
+        .course-details-overview h2,
+        .course-details-overview h3,
+        .course-details-overview h4,
         .course-details-status-text,
         .course-details-back-label,
         .course-details-rating-value,
