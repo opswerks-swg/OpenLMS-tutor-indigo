@@ -4,6 +4,7 @@
 import copy
 import logging
 import math
+from urllib.parse import urlencode
 
 from django.apps import apps
 from django.conf import settings
@@ -380,10 +381,24 @@ if apps.is_installed('course_assignments'):
       log.exception("Course about %s: could not load the course outline", course.id)
       outline_sections = []
 
-  ## Provider and tag chips (PRD LMS 7.6, 8.6) open the Browse by Provider / Topic directories
-  ## until per-provider and per-topic detail pages (LMS 7.3, 8.3) exist.
-  provider_url = "/provider" if provider_name else None
-  topics_url = "/topics"
+  ## PRD LMS 9.2 (7.6, 8.6): the provider link and the content-type and topic chips open the
+  ## search MFE filtered to that value, as the Browse by Provider / Topic cards do
+  ## (browse/_browse_page.html), with the ids search indexes and filters on
+  ## (openlms_apis.search_index.fields): ?provider=<provider name>, ?type=<content type id>,
+  ## ?topic=<tag id>.
+  search_catalog_url = getattr(settings, 'SEARCH_CATALOG_URL', '/search') or '/search'
+  ## Only http(s) or a site path ("/search"): escaping does not stop a javascript: URL in an href.
+  if not search_catalog_url.lower().startswith(('https://', 'http://', '/')) or search_catalog_url.startswith(('//', '/\\')):
+      search_catalog_url = '/search'
+
+  def _search_url(param, value):
+      return "{}?{}".format(search_catalog_url, urlencode({param: value}))
+
+  provider_url = _search_url("provider", provider_name) if provider_name else None
+  ## Same fallback id as the index ("other") when the course has no CourseExtraInfo.
+  content_type_url = _search_url(
+      "type", (extra_info.content_type if extra_info is not None else "") or "other"
+  )
 
   ## The course's real topic tags (Open edX content tagging, OPENLMS_TOPIC_TAXONOMIES), as
   ## assigned by the author; shared with search indexing in openlms_apis. Fails soft: no chips.
@@ -392,7 +407,9 @@ if apps.is_installed('course_assignments'):
   topic_tags = []
   try:
       from openlms_apis.search_index.topics import course_topics
-      topic_tags = course_topics(str(course.id))
+      topic_tags = [
+          dict(topic, url=_search_url("topic", topic["id"])) for topic in course_topics(str(course.id))
+      ]
   except Exception:
       log.exception("Course about %s: could not load topic tags", course.id)
       topic_tags = []
@@ -597,14 +614,14 @@ if apps.is_installed('course_assignments'):
 
       <div class="course-details-tags" role="list">
         <span role="listitem">
-          <a class="course-details-tag course-details-tag-link" href="${topics_url}">
+          <a class="course-details-tag course-details-tag-link" href="${content_type_url}">
             <img src="${static.url('images/course-about/video.svg')}" alt="" aria-hidden="true" width="16" height="16" />
             ${content_type_label}
           </a>
         </span>
         % for topic in topic_tags:
         <span role="listitem">
-          <a class="course-details-tag course-details-tag-muted course-details-tag-link" href="${topics_url}">${topic['name']}</a>
+          <a class="course-details-tag course-details-tag-muted course-details-tag-link" href="${topic['url']}">${topic['name']}</a>
         </span>
         % endfor
       </div>
