@@ -252,9 +252,32 @@ async function unenrollRaceCase() {
   }
 }
 
+// cardTitleText: plain name from data-lw-course-title, or title text with soft hyphens stripped.
+{
+  const name = 'cardTitleText prefers data-lw-course-title and strips soft hyphens as fallback';
+  try {
+    const withAttr = {
+      getAttribute: (n) => (n === 'data-lw-course-title' ? '  Python Fundamentals  ' : null),
+      querySelector: () => ({ textContent: 'display ignored' }),
+    };
+    assert.strictEqual(api.cardTitleText(withAttr), 'Python Fundamentals');
+    const fallback = {
+      getAttribute: () => null,
+      querySelector: () => ({ textContent: '  Cour\u00ADses\u00ADCour\u00ADses  ' }),
+    };
+    assert.strictEqual(api.cardTitleText(fallback), 'CoursesCourses');
+    const empty = { getAttribute: () => null, querySelector: () => null };
+    assert.strictEqual(api.cardTitleText(empty), '');
+    console.log(`  ok   ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`  FAIL ${name}\n       ${error && error.message}`);
+  }
+}
+
 cacheCase().then(failedFetchCase).then(failedRefetchCase).then(outOfOrderCase)
   .then(unenrollRaceCase).then(() => {
-  const total = cases.length + startedCases.length + 5 + 4;
+  const total = cases.length + startedCases.length + 5 + 4 + 1;
   console.log(`\n${total - failed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 });
