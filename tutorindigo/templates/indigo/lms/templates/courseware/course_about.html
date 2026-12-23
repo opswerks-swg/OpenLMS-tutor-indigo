@@ -4,6 +4,8 @@
 import copy
 import logging
 import math
+import re
+import unicodedata
 from urllib.parse import urlencode
 
 from django.apps import apps
@@ -12,8 +14,6 @@ from django.core.cache import cache as outline_cache
 from django.db import transaction
 from django.db.models import Avg, Count
 from django.utils.html import strip_tags
-import re
-import unicodedata
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.utils.translation import pgettext
@@ -691,7 +691,7 @@ if apps.is_installed('course_assignments'):
         <img class="course-details-hero-bg" src="${course_image_urls['large']}" onerror="this.src='${static.url('images/no_course_image.png')}';" alt="" />
         <div class="course-details-hero-gradient" aria-hidden="true"></div>
         <div class="course-details-hero-overlay">
-          <p id="course-details-hero-heading" class="course-details-hero-title" aria-label="${hero_title}">${course_title_display}</p>
+          <p id="course-details-hero-heading" class="course-details-hero-title"><span aria-hidden="true">${course_title_display}</span><span class="sr">${hero_title}</span></p>
         </div>
       % if has_video:
         <div class="course-details-hero-play" aria-hidden="true"></div>
