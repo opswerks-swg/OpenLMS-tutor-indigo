@@ -191,12 +191,13 @@ async function outOfOrderCase() {
 
 // A course that has not opened yet sends Start to the detail page; staff go to the course.
 const NOW = Date.parse('2026-10-28T00:00:00Z');
-[
+const notOpenYetCases = [
   ['Course opens next month: not open yet', '2026-11-28T00:00:00+00:00', false, true],
   ['Course already open', '2026-01-01T00:00:00+00:00', false, false],
   ['No start date: treated as open', '', false, false],
   ['Staff before the start date: treated as open', '2026-11-28T00:00:00+00:00', true, false],
-].forEach(([name, start, isStaff, expected]) => {
+];
+notOpenYetCases.forEach(([name, start, isStaff, expected]) => {
   try {
     assert.strictEqual(api.isNotOpenYet(start, NOW, isStaff), expected);
     console.log(`  ok   ${name}`);
@@ -252,9 +253,42 @@ async function unenrollRaceCase() {
   }
 }
 
-cacheCase().then(failedFetchCase).then(failedRefetchCase).then(outOfOrderCase)
-  .then(unenrollRaceCase).then(() => {
-  const total = cases.length + startedCases.length + 5 + 4;
+// cardTitleText: plain name from data-lw-course-title, or title text with soft hyphens stripped.
+{
+  const name = 'cardTitleText prefers data-lw-course-title and strips soft hyphens as fallback';
+  try {
+    const withAttr = {
+      getAttribute: (n) => (n === 'data-lw-course-title' ? '  Python Fundamentals  ' : null),
+      querySelector: () => ({ textContent: 'display ignored' }),
+    };
+    assert.strictEqual(api.cardTitleText(withAttr), 'Python Fundamentals');
+    const SHY = '\u00AD';
+    const fallback = {
+      getAttribute: () => null,
+      querySelector: () => ({ textContent: `  Cour${SHY}ses${SHY}Cour${SHY}ses  ` }),
+    };
+    assert.strictEqual(api.cardTitleText(fallback), 'CoursesCourses');
+    const empty = { getAttribute: () => null, querySelector: () => null };
+    assert.strictEqual(api.cardTitleText(empty), '');
+    console.log(`  ok   ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`  FAIL ${name}\n       ${error && error.message}`);
+  }
+}
+
+const completionCases = [
+  cacheCase,
+  failedFetchCase,
+  failedRefetchCase,
+  outOfOrderCase,
+  unenrollRaceCase,
+];
+const CARD_TITLE_CASE_COUNT = 1;
+
+completionCases.reduce((pending, runCase) => pending.then(runCase), Promise.resolve()).then(() => {
+  const total = cases.length + startedCases.length + completionCases.length
+    + notOpenYetCases.length + CARD_TITLE_CASE_COUNT;
   console.log(`\n${total - failed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 });

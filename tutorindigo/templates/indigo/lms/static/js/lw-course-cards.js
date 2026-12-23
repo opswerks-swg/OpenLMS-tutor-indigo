@@ -587,11 +587,24 @@
     }
   }
 
+  // Same character as lw-courses-tabs.js SOFT_HYPHEN (U+00AD), stripped from fallback title text.
+  var SOFT_HYPHEN = '\u00AD';
+  var SOFT_HYPHEN_RE = new RegExp(SOFT_HYPHEN, 'g');
+
+  // Plain course name for toasts, share and tracking (hyphenated display text is in the title only).
+  function cardTitleText(card) {
+    var fromAttr = card.getAttribute('data-lw-course-title');
+    if (fromAttr) {
+      return fromAttr.trim();
+    }
+    var titleEl = card.querySelector('.lw-course-card__title');
+    return titleEl ? titleEl.textContent.replace(SOFT_HYPHEN_RE, '').trim() : '';
+  }
+
   // Names the course ("Python Fundamentals was added to My List"), so the confirmation is
   // specific; the generic wording is only for a card without a title.
   function myListMessage(card, inMyList) {
-    var title = card.querySelector('.lw-course-card__title');
-    var courseName = title ? title.textContent.trim() : '';
+    var courseName = cardTitleText(card);
     if (!courseName) {
       return inMyList ? gettext('Added to My List') : gettext('Removed from My List');
     }
@@ -684,10 +697,9 @@
       return;
     }
     (cardInfoRequests[courseId] || Promise.resolve(null)).then(function (cardInfo) {
-      var title = card.querySelector('.lw-course-card__title');
       window.lwCourseRatingOpen({
         courseId: courseId,
-        courseName: title ? title.textContent.trim() : '',
+        courseName: cardTitleText(card),
         cardInfo: cardInfo,
         returnFocus: toggle,
         onSaved: function (summary) { applyRatingSummary(courseId, summary); },
@@ -716,11 +728,10 @@
     var settings = shareSettings()[site];
     if (!settings || !settings.isEnabled) { return; }
     var courseId = card.getAttribute('data-course-id');
-    var title = card.querySelector('.lw-course-card__title');
     var aboutUrl = new URL('/courses/' + courseId + '/about', window.location.origin).href;
     var shareUrl = aboutUrl + (settings.utmParams ? '?' + settings.utmParams : '');
     var text = interpolate(gettext("I'm taking %(course_name)s online with %(social_brand)s.  Check it out!"), {
-      course_name: title ? title.textContent.trim() : '',
+      course_name: cardTitleText(card),
       social_brand: settings.socialBrand,
     });
 
@@ -753,10 +764,9 @@
       return;
     }
     var courseId = card.getAttribute('data-course-id');
-    var title = card.querySelector('.lw-course-card__title');
     window.lwCourseUnenrollOpen({
       courseId: courseId,
-      courseName: title ? title.textContent.trim() : '',
+      courseName: cardTitleText(card),
       returnFocus: toggle,
       onUnenrolled: function () {
         // Enrollments changed: forget this course's progress, then let lw-courses-tabs.js
@@ -850,6 +860,7 @@
       forgetCompletionList: forgetCompletionList,
       completionUnavailable: COMPLETION_UNAVAILABLE,
       isStarted: isStarted,
+      cardTitleText: cardTitleText,
     };
   }
 }());

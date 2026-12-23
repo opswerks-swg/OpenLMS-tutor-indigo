@@ -100,6 +100,11 @@ $cd-cta-width: 442.5px;
 
     .course-details-title {
         margin: 0 !important;
+        min-width: 0;
+        // Break an unbroken long word instead of overflowing the page; hyphens adds a '-'
+        // at the split (soft hyphens are inserted in course_about.html).
+        overflow-wrap: anywhere;
+        hyphens: auto;
         @include cd-text(30px, 1, 500);
         color: $cd-slate-800 !important;
         text-align: left !important;

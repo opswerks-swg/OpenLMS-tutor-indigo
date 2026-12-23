@@ -98,6 +98,47 @@
     });
   }
 
+  // Card titles: a word this long gets a soft hyphen (U+00AD) between its characters, so wherever
+  // the card edge splits it the line ends in "-". CSS hyphens: auto only dashes at dictionary
+  // syllables, so long or made-up words were otherwise cut with no dash on some lines.
+  // Shorter words are untouched. Plain name for share/tracking: data-lw-course-title on the card.
+  var SOFT_HYPHEN = '\u00AD';
+  var SOFT_HYPHEN_MIN_WORD = 15;
+  var ZERO_WIDTH_JOINER = '\u200D';
+  var VARIATION_SELECTOR_FIRST = '\uFE00';
+  var VARIATION_SELECTOR_LAST = '\uFE0F';
+  var HIGH_SURROGATE_FIRST = '\uD800';
+  var HIGH_SURROGATE_LAST = '\uDBFF';
+  var LOW_SURROGATE_FIRST = '\uDC00';
+  var LOW_SURROGATE_LAST = '\uDFFF';
+  var LONG_WORD = new RegExp('\\S{' + SOFT_HYPHEN_MIN_WORD + ',}', 'g');
+  // One user-visible unit: a surrogate pair (emoji, astral letters) or a single UTF-16 unit.
+  var CODE_POINT = new RegExp(
+    '[' + HIGH_SURROGATE_FIRST + '-' + HIGH_SURROGATE_LAST + ']'
+      + '[' + LOW_SURROGATE_FIRST + '-' + LOW_SURROGATE_LAST + ']|[\\s\\S]',
+    'g'
+  );
+  // Never break before these: any combining mark (\p{M}: Latin accents, Thai/Indic vowel and tone
+  // marks), variation selectors, zero-width joiner. Same rule as the MFEs' softHyphenate.ts.
+  // Built with RegExp so the \p{} / u-flag syntax is only parsed at runtime.
+  var NO_BREAK_BEFORE = new RegExp(
+    '^[\\p{M}' + VARIATION_SELECTOR_FIRST + '-' + VARIATION_SELECTOR_LAST + ZERO_WIDTH_JOINER + ']',
+    'u'
+  );
+
+  function softHyphenate(value) {
+    return (value == null ? '' : String(value)).replace(LONG_WORD, function (word) {
+      var parts = word.match(CODE_POINT);
+      var out = parts[0];
+      for (var i = 1; i < parts.length; i += 1) {
+        // Also not right after a zero-width joiner, which glues an emoji sequence together.
+        if (!NO_BREAK_BEFORE.test(parts[i]) && parts[i - 1] !== ZERO_WIDTH_JOINER) { out += SOFT_HYPHEN; }
+        out += parts[i];
+      }
+      return out;
+    });
+  }
+
   // PRD LMS 2.3: a load that passes 10 s ends in the error state, which offers Retry.
   var REQUEST_TIMEOUT_MS = 10 * 1000;
 
@@ -228,6 +269,7 @@
   function cardHtml(row, index) {
     var courseId = escapeHtml(row.courseId);
     var title = escapeHtml(row.title);
+    var titleText = escapeHtml(softHyphenate(row.title));
     var imageUrl = escapeHtml(row.imageUrl || '');
     var aboutUrl = escapeHtml(row.url || ('/courses/' + row.courseId + '/about'));
     var org = escapeHtml(row.org || '');
@@ -236,6 +278,7 @@
 
     return (
       '<article class="lw-course-card" aria-label="' + title + '"'
+      + ' data-lw-course-title="' + title + '"'
       + ' data-course-id="' + courseId + '"'
       + ' data-course-start="' + escapeHtml(row.courseStart || '') + '"'
       + ' data-about-url="' + aboutUrl + '">'
@@ -253,7 +296,7 @@
       + '<div class="lw-course-card__meta">'
       + '<div class="lw-course-card__heading">'
       + '<div class="lw-course-card__title-row">'
-      + '<h3 class="lw-course-card__title"><a href="' + aboutUrl + '" data-lw="title-link">' + title + '</a></h3>'
+      + '<h3 class="lw-course-card__title"><a href="' + aboutUrl + '" data-lw="title-link">' + titleText + '</a></h3>'
       + '<span class="lw-course-card__rating" data-lw="rating" hidden>'
       + '<span class="lw-icon lw-icon--star" aria-hidden="true"></span>'
       + '<span aria-hidden="true" data-lw="rating-value"></span>'
@@ -1027,6 +1070,8 @@
       countLabel: countLabel,
       REQUEST_TIMEOUT_MS: REQUEST_TIMEOUT_MS,
       normalizePage: normalizePage,
+      softHyphenate: softHyphenate,
+      cardHtml: cardHtml,
       clearCache: clearCache,
       ttlFor: ttlFor,
       TTL_MS: TTL_MS,
