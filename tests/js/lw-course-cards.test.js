@@ -261,9 +261,10 @@ async function unenrollRaceCase() {
       querySelector: () => ({ textContent: 'display ignored' }),
     };
     assert.strictEqual(api.cardTitleText(withAttr), 'Python Fundamentals');
+    const SHY = '\u00AD';
     const fallback = {
       getAttribute: () => null,
-      querySelector: () => ({ textContent: '  Cour\u00ADses\u00ADCour\u00ADses  ' }),
+      querySelector: () => ({ textContent: `  Cour${SHY}ses${SHY}Cour${SHY}ses  ` }),
     };
     assert.strictEqual(api.cardTitleText(fallback), 'CoursesCourses');
     const empty = { getAttribute: () => null, querySelector: () => null };

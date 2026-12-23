@@ -587,6 +587,10 @@
     }
   }
 
+  // Same character as lw-courses-tabs.js SOFT_HYPHEN (U+00AD), stripped from fallback title text.
+  var SOFT_HYPHEN = '\u00AD';
+  var SOFT_HYPHEN_RE = new RegExp(SOFT_HYPHEN, 'g');
+
   // Plain course name for toasts, share and tracking (hyphenated display text is in the title only).
   function cardTitleText(card) {
     var fromAttr = card.getAttribute('data-lw-course-title');
@@ -594,7 +598,7 @@
       return fromAttr.trim();
     }
     var titleEl = card.querySelector('.lw-course-card__title');
-    return titleEl ? titleEl.textContent.replace(/\u00AD/g, '').trim() : '';
+    return titleEl ? titleEl.textContent.replace(SOFT_HYPHEN_RE, '').trim() : '';
   }
 
   // Names the course ("Python Fundamentals was added to My List"), so the confirmation is

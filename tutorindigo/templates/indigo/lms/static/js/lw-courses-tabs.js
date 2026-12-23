@@ -104,13 +104,27 @@
   // Shorter words are untouched. Plain name for share/tracking: data-lw-course-title on the card.
   var SOFT_HYPHEN = '\u00AD';
   var SOFT_HYPHEN_MIN_WORD = 15;
+  var ZERO_WIDTH_JOINER = '\u200D';
+  var VARIATION_SELECTOR_FIRST = '\uFE00';
+  var VARIATION_SELECTOR_LAST = '\uFE0F';
+  var HIGH_SURROGATE_FIRST = '\uD800';
+  var HIGH_SURROGATE_LAST = '\uDBFF';
+  var LOW_SURROGATE_FIRST = '\uDC00';
+  var LOW_SURROGATE_LAST = '\uDFFF';
   var LONG_WORD = new RegExp('\\S{' + SOFT_HYPHEN_MIN_WORD + ',}', 'g');
   // One user-visible unit: a surrogate pair (emoji, astral letters) or a single UTF-16 unit.
-  var CODE_POINT = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]/g;
+  var CODE_POINT = new RegExp(
+    '[' + HIGH_SURROGATE_FIRST + '-' + HIGH_SURROGATE_LAST + ']'
+      + '[' + LOW_SURROGATE_FIRST + '-' + LOW_SURROGATE_LAST + ']|[\\s\\S]',
+    'g'
+  );
   // Never break before these: any combining mark (\p{M}: Latin accents, Thai/Indic vowel and tone
   // marks), variation selectors, zero-width joiner. Same rule as the MFEs' softHyphenate.ts.
   // Built with RegExp so the \p{} / u-flag syntax is only parsed at runtime.
-  var NO_BREAK_BEFORE = new RegExp('^[\\p{M}\\uFE00-\\uFE0F\\u200D]', 'u');
+  var NO_BREAK_BEFORE = new RegExp(
+    '^[\\p{M}' + VARIATION_SELECTOR_FIRST + '-' + VARIATION_SELECTOR_LAST + ZERO_WIDTH_JOINER + ']',
+    'u'
+  );
 
   function softHyphenate(value) {
     return (value == null ? '' : String(value)).replace(LONG_WORD, function (word) {
@@ -118,7 +132,7 @@
       var out = parts[0];
       for (var i = 1; i < parts.length; i += 1) {
         // Also not right after a zero-width joiner, which glues an emoji sequence together.
-        if (!NO_BREAK_BEFORE.test(parts[i]) && parts[i - 1] !== '\u200D') { out += SOFT_HYPHEN; }
+        if (!NO_BREAK_BEFORE.test(parts[i]) && parts[i - 1] !== ZERO_WIDTH_JOINER) { out += SOFT_HYPHEN; }
         out += parts[i];
       }
       return out;

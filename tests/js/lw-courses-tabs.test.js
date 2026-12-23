@@ -197,7 +197,7 @@ test('countLabel says how many exist when the list is capped', () => {
 test('softHyphenate puts a soft hyphen between the letters of long words only', () => {
   const { api } = setup(() => pageBody(1));
   const SHY = '\u00AD';
-  // Short words (under 15 characters) are left alone, spaces included.
+  // Short words (under the helper's minimum length) are left alone, spaces included.
   assert.strictEqual(api.softHyphenate('Assigned Courses'), 'Assigned Courses');
   assert.strictEqual(api.softHyphenate(''), '');
   assert.strictEqual(api.softHyphenate(null), '');
@@ -206,13 +206,13 @@ test('softHyphenate puts a soft hyphen between the letters of long words only', 
   assert.strictEqual(api.softHyphenate(`Assigned ${long}`), `Assigned ${long.split('').join(SHY)}`);
   // Stripping the soft hyphens gives back the title unchanged.
   const title = 'Intro to Internationalization and AssignedAssignedAssigned';
-  assert.strictEqual(api.softHyphenate(title).replace(/\u00AD/g, ''), title);
+  assert.strictEqual(api.softHyphenate(title).replace(new RegExp(SHY, 'g'), ''), title);
   // An emoji (surrogate pair) and a combining accent are never split.
   const tricky = 'Cafe\u0301Cafe\u0301\uD83D\uDE00Cafe\u0301Cafe\u0301';
   const out = api.softHyphenate(tricky);
   assert.ok(!out.includes(`${SHY}\u0301`), 'no break before a combining mark');
   assert.ok(!out.includes(`\uD83D${SHY}`), 'no break inside a surrogate pair');
-  assert.strictEqual(out.replace(/\u00AD/g, ''), tricky);
+  assert.strictEqual(out.replace(new RegExp(SHY, 'g'), ''), tricky);
 });
 
 test('softHyphenate keeps Thai vowel and tone marks on their letter', () => {
@@ -220,9 +220,10 @@ test('softHyphenate keeps Thai vowel and tone marks on their letter', () => {
   const thai = 'การเรียนรู้ภาษาไทยเบื้องต้น';
   const out = api.softHyphenate(thai);
   // No soft hyphen directly before a combining mark (Mn), e.g. ี ู ้ ื.
-  assert.ok(!/\u00AD\p{M}/u.test(out), 'no break before a combining mark');
-  assert.ok(out.includes('\u00AD'), 'still breakable between letters');
-  assert.strictEqual(out.replace(/\u00AD/g, ''), thai);
+  const SHY = '\u00AD';
+  assert.ok(!new RegExp(SHY + '\\p{M}', 'u').test(out), 'no break before a combining mark');
+  assert.ok(out.includes(SHY), 'still breakable between letters');
+  assert.strictEqual(out.replace(new RegExp(SHY, 'g'), ''), thai);
 });
 
 test('cardHtml: plain escaped title in attributes, soft-hyphenated title in the link', () => {
@@ -232,9 +233,10 @@ test('cardHtml: plain escaped title in attributes, soft-hyphenated title in the 
   const escaped = 'Q&amp;A &quot;CoursesCoursesCourses&quot;';
   assert.ok(html.includes(`data-lw-course-title="${escaped}"`), 'data attribute holds the plain title');
   assert.ok(html.includes(`aria-label="${escaped}"`), 'aria-label holds the plain title');
+  const SHY = '\u00AD';
   const link = html.match(/data-lw="title-link">([^<]*)<\/a>/)[1];
-  assert.ok(link.includes('\u00AD'), 'link text is soft-hyphenated');
-  assert.strictEqual(link.replace(/\u00AD/g, ''), escaped, 'link text is the escaped title');
+  assert.ok(link.includes(SHY), 'link text is soft-hyphenated');
+  assert.strictEqual(link.replace(new RegExp(SHY, 'g'), ''), escaped, 'link text is the escaped title');
   assert.ok(!html.includes('<script') && !html.includes('"Courses'), 'quotes stay escaped');
 });
 

@@ -34,11 +34,18 @@ OUTLINE_CACHE_SECONDS = 10 * 60
 ## PRD LMS 9.9: the average and count show from this many ratings; fewer -> "Not yet rated".
 DEFAULT_RATING_MIN_COUNT = 5
 
-## Same rule as the course-card softHyphenate helpers: a word of 15+ characters gets a
-## soft hyphen between its letters so a wrap at the page edge ends the line in "-".
+## Same rule as the course-card softHyphenate helpers: a word of _SOFT_HYPHEN_MIN_WORD+
+## characters gets a soft hyphen between its letters so a wrap at the page edge ends
+## the line in "-".
 _SOFT_HYPHEN = "\u00AD"
-_LONG_WORD = re.compile(r"\S{15,}")
-_NO_BREAK_BEFORE = {"\u200d"} | {chr(c) for c in range(0xFE00, 0xFE10)}
+_SOFT_HYPHEN_MIN_WORD = 15
+_ZERO_WIDTH_JOINER = "\u200d"
+_VARIATION_SELECTOR_FIRST = 0xFE00
+_VARIATION_SELECTOR_LAST = 0xFE0F
+_LONG_WORD = re.compile(r"\S{%d,}" % _SOFT_HYPHEN_MIN_WORD)
+_NO_BREAK_BEFORE = {_ZERO_WIDTH_JOINER} | {
+    chr(c) for c in range(_VARIATION_SELECTOR_FIRST, _VARIATION_SELECTOR_LAST + 1)
+}
 
 
 def _no_break_before(ch):
@@ -53,7 +60,7 @@ def soft_hyphenate(value):
         out = [parts[0]] if parts else []
         for i in range(1, len(parts)):
             ch = parts[i]
-            if not _no_break_before(ch) and parts[i - 1] != "\u200d":
+            if not _no_break_before(ch) and parts[i - 1] != _ZERO_WIDTH_JOINER:
                 out.append(_SOFT_HYPHEN)
             out.append(ch)
         return "".join(out)

@@ -19,19 +19,20 @@ TEMPLATE = (
     Path(__file__).resolve().parent.parent
     / "tutorindigo/templates/indigo/lms/templates/courseware/course_about.html"
 )
-SHY = "\u00ad"
-
-
-def load_soft_hyphenate():
+def load_helper():
     source = TEMPLATE.read_text(encoding="utf-8")
     start = source.index("_SOFT_HYPHEN =")
     end = source.index("AssignmentStatus =", start)
     namespace = {"re": re, "unicodedata": unicodedata}
     exec(source[start:end], namespace)  # noqa: S102 - trusted repo file, helper lines only
-    return namespace["soft_hyphenate"]
+    return namespace
 
 
-soft_hyphenate = load_soft_hyphenate()
+_HELPER = load_helper()
+soft_hyphenate = _HELPER["soft_hyphenate"]
+SHY = _HELPER["_SOFT_HYPHEN"]
+MIN_WORD = _HELPER["_SOFT_HYPHEN_MIN_WORD"]
+ZWJ = _HELPER["_ZERO_WIDTH_JOINER"]
 CASES = []
 
 
@@ -51,9 +52,9 @@ def short_words_spaces_and_empty_values_are_left_alone():
 def a_long_word_gets_a_soft_hyphen_between_every_character():
     long = "CoursesCourses12"
     assert soft_hyphenate(f"Assigned {long}") == f"Assigned {SHY.join(long)}"
-    # 14 characters is under the threshold; 15 is split.
-    assert soft_hyphenate("A" * 14) == "A" * 14
-    assert SHY in soft_hyphenate("A" * 15)
+    # One character under the threshold is left alone; the threshold length is split.
+    assert soft_hyphenate("A" * (MIN_WORD - 1)) == "A" * (MIN_WORD - 1)
+    assert SHY in soft_hyphenate("A" * MIN_WORD)
 
 
 @case
@@ -83,9 +84,9 @@ def thai_vowel_and_tone_marks_stay_on_their_letter():
 
 @case
 def zero_width_joiner_sequences_are_never_split():
-    family = "\U0001F468\u200d\U0001F469\u200d\U0001F467" * 5
+    family = f"\U0001F468{ZWJ}\U0001F469{ZWJ}\U0001F467" * 5
     out = soft_hyphenate(family)
-    assert f"{SHY}\u200d" not in out and f"\u200d{SHY}" not in out
+    assert f"{SHY}{ZWJ}" not in out and f"{ZWJ}{SHY}" not in out
     assert out.replace(SHY, "") == family
 
 
