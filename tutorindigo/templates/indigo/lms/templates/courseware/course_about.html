@@ -161,7 +161,7 @@ if apps.is_installed('course_assignments'):
         if (!window.lwToast) { return; }
         // Names the course, so the confirmation is specific to this page's course.
         var message = (saved ? myListText.added : myListText.removed)
-          .replace('{course_name}', function() { return myListButton.getAttribute('data-course-name'); });
+          .replace('{course_name}', function() { return window.lwToast.shortName(myListButton.getAttribute('data-course-name')); });
         window.lwToast.show(message, saved ? {
           action: { label: myListText.viewMyList, href: '/courses?tab=mylist' }
         } : undefined);
