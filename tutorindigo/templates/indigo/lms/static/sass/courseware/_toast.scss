@@ -72,6 +72,7 @@ $lw-toast-slate-800: #1e293b;
     line-height: 21px;
     font-weight: 500;
     color: inherit;
+    overflow-wrap: anywhere; // one very long word wraps instead of spilling out
 }
 
 .lw-toast__action {

@@ -610,7 +610,7 @@
     }
     return interpolate(
       inMyList ? gettext('%(course_name)s was added to My List') : gettext('%(course_name)s was removed from My List'),
-      { course_name: courseName }
+      { course_name: window.lwToast ? window.lwToast.shortName(courseName) : courseName }
     );
   }
 

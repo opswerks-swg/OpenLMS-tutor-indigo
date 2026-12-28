@@ -5,6 +5,7 @@
  *
  *   window.lwToast.show(message[, { action: { label, href }, error: true }])
  *   window.lwToast.hide()
+ *   window.lwToast.shortName(name)  // a course name cut to fit the toast
  *
  * One toast per page: a new message replaces the current one and restarts the timer. A
  * confirmation goes in a role="status" region, so screen readers hear it (politely) without focus
@@ -20,6 +21,8 @@
   'use strict';
 
   var TOAST_MS = 5000;
+  // Longest course name shown in a toast; same limit as the search MFE (TOAST_NAME_MAX).
+  var NAME_MAX = 40;
   var gettext = window.gettext || function (s) { return s; };
 
   var toast = null;
@@ -30,6 +33,13 @@
   var persistent = false;
   // Where focus was when the toast opened, so closing it from inside doesn't strand focus.
   var returnFocus = null;
+
+  // Only the name is cut ("Very long cour… was added to My List"), so what happened stays
+  // readable. Array.from counts whole characters, so an emoji is never split.
+  function shortName(name) {
+    var chars = Array.from(name || '');
+    return chars.length > NAME_MAX ? chars.slice(0, NAME_MAX).join('').trim() + '\u2026' : chars.join('');
+  }
 
   function liveRegion(role) {
     var region = document.createElement('p');
@@ -140,5 +150,5 @@
     build();
   }
 
-  window.lwToast = { show: show, hide: hide };
+  window.lwToast = { show: show, hide: hide, shortName: shortName };
 }());
