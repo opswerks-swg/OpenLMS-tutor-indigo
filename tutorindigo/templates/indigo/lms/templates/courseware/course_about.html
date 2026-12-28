@@ -42,7 +42,9 @@ _SOFT_HYPHEN_MIN_WORD = 15
 _ZERO_WIDTH_JOINER = "\u200d"
 _VARIATION_SELECTOR_FIRST = 0xFE00
 _VARIATION_SELECTOR_LAST = 0xFE0F
-_LONG_WORD = re.compile(r"\S{%d,}" % _SOFT_HYPHEN_MIN_WORD)
+## Built by concatenation on purpose: Tutor renders theme templates with Jinja first, and the sequence
+## open-brace + percent starts a Jinja tag, so a %-format quantifier here breaks `tutor config save`.
+_LONG_WORD = re.compile(r"\S{" + str(_SOFT_HYPHEN_MIN_WORD) + r",}")
 _NO_BREAK_BEFORE = {_ZERO_WIDTH_JOINER} | {
     chr(c) for c in range(_VARIATION_SELECTOR_FIRST, _VARIATION_SELECTOR_LAST + 1)
 }
